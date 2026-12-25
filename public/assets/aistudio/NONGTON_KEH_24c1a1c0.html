@@ -1,0 +1,391 @@
+https://masterplayer.pro/playlist/Rizon875/Rizon875/m3u_plus
+https://masterplayer.pro/playlist/Edisumardi96/Edisumardi96/m3u_plus
+
+
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NONGTON KEH - apps by @qidamzphotograph</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#070b14',
+            panel: '#0f172a',
+            card: '#131d33',
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Streaming Engines & QR Code CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mpegts.js@latest/dist/mpegts.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070b14; }
+    ::-webkit-scrollbar-thumb { background: #263554; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4f78; }
+
+    /* Highlight Fokus Remote Smart TV (D-Pad) */
+    .tv-focus:focus,
+    .tv-focus:focus-visible {
+      outline: 3px solid #fbbf24 !important;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 5px rgba(251, 191, 36, 0.28), 0 10px 25px -5px rgba(0, 0, 0, 0.6);
+      transform: translateY(-1px) scale(1.01);
+      z-index: 20;
+      position: relative;
+    }
+
+    button:focus:not(:focus-visible),
+    input:focus:not(:focus-visible),
+    select:focus:not(:focus-visible) {
+      outline: none;
+    }
+
+    .qr-box canvas,
+    .qr-box img {
+      display: block !important;
+      margin: 0 auto !important;
+      width: 100% !important;
+      height: auto !important;
+      image-rendering: pixelated;
+    }
+
+    .controls-overlay {
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .controls-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    input[type="range"].volume-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.25);
+      height: 5px;
+      border-radius: 9999px;
+      cursor: pointer;
+    }
+    input[type="range"].volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #10b981;
+      border: 2px solid #ffffff;
+    }
+    input[type="range"].volume-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #10b981;
+      border: 2px solid #ffffff;
+    }
+
+    @keyframes pulse-live {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .animate-live { animation: pulse-live 1.6s ease-in-out infinite; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+
+<body class="bg-obsidian text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 overflow-x-hidden">
+
+  <!-- ====================================================================== -->
+  <!-- 1. LAYAR KONFIRMASI PEMBAYARAN & AKTIVASI (PAYWALL)                     -->
+  <!-- ====================================================================== -->
+  <section
+    id="activationScreen"
+    class="min-h-screen w-full bg-gradient-to-br from-obsidian via-[#0c1426] to-obsidian flex items-center justify-center p-4 lg:p-8"
+  >
+    <div class="w-full max-w-5xl bg-panel/95 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+
+      <!-- Kolom Kiri: Brand, Pilih Paket, Info Pembayaran & QR WA -->
+      <div class="lg:col-span-7 p-6 lg:p-8 border-b lg:border-b-0 lg:border-r border-slate-800 space-y-5">
+        <!-- Brand (Ketuk 7x cepat untuk membuka Panel Admin tersembunyi) -->
+        <div class="flex items-center gap-3 select-none">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-950/60 shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 20h12M4 6a2 2 0 012-2h12a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2V6z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 8.5l4.5 2.5L10 13.5v-5z" fill="currentColor" />
+            </svg>
+          </div>
+          <div id="secretTapPaywall" class="cursor-default">
+            <h1 class="text-xl lg:text-2xl font-extrabold tracking-tight text-white">NONGTON KEH</h1>
+            <p class="text-xs font-medium text-emerald-400 tracking-wide">apps by @qidamzphotograph</p>
+          </div>
+        </div>
+
+        <p class="text-xs lg:text-sm text-slate-300 leading-relaxed">
+          Pilih paket berlangganan, lakukan pembayaran, lalu kirim <span class="text-white font-semibold">pesan &amp; foto bukti transfer</span> ke WhatsApp Admin untuk mendapatkan <span class="text-amber-300 font-semibold">Kode Aktivasi</span>.
+        </p>
+
+        <!-- Pilih Paket Berlangganan -->
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+            1. Pilih Paket Layanan
+          </label>
+          <div id="paywallPackages" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Diisi otomatis dari CONFIG -->
+          </div>
+        </div>
+
+        <!-- Info Pembayaran -->
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-700/80 p-3.5 space-y-1">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-amber-300">2. Metode Pembayaran</p>
+          <p id="paywallPaymentInfo" class="text-xs text-slate-200 leading-relaxed whitespace-pre-line"></p>
+        </div>
+
+        <!-- Device ID Client -->
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-700/80 p-3.5 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">ID Perangkat Anda (Kirim ke Admin)</p>
+            <p id="paywallDeviceId" class="text-base font-mono font-extrabold text-amber-300 tracking-wider mt-0.5">NK-0000-0000</p>
+          </div>
+          <button
+            id="btnCopyDeviceId"
+            type="button"
+            data-focusable="true"
+            class="tv-focus px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-white transition cursor-pointer"
+          >
+            Salin ID
+          </button>
+        </div>
+      </div>
+
+      <!-- Kolom Kanan: Konfirmasi WA, QR Code & Input Kode Aktivasi -->
+      <div class="lg:col-span-5 p-6 lg:p-8 bg-slate-900/50 flex flex-col justify-between gap-5">
+        <!-- Konfirmasi WA + QR -->
+        <div class="space-y-3 text-center">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+            3. Konfirmasi &amp; Kirim Bukti Bayar
+          </p>
+
+          <div class="mx-auto bg-white p-3 rounded-2xl shadow-xl w-[176px] sm:w-[190px]">
+            <div id="paywallQrcode" class="qr-box w-full aspect-square flex items-center justify-center bg-white"></div>
+            <p class="text-[10px] font-extrabold text-slate-900 uppercase tracking-wide mt-1.5">Scan ke WA Admin</p>
+          </div>
+
+          <a
+            id="btnPaywallWa"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-focusable="true"
+            class="tv-focus w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs lg:text-sm shadow-lg transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
+              <path d="M20.52 3.48A11.86 11.86 0 0012.06 0C5.48 0 .14 5.34.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.32-1.66a11.9 11.9 0 005.74 1.46h.01c6.57 0 11.92-5.35 11.92-11.93 0-3.18-1.24-6.17-3.47-8.39zm-8.46 18.3h-.01a9.87 9.87 0 01-5.04-1.38l-.36-.21-3.75.98 1-3.65-.24-.37a9.87 9.87 0 01-1.51-5.23c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 012.9 7c0 5.45-4.44 9.85-9.89 9.85zm5.42-7.39c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51l-.57-.01c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.22 1.36.19 1.88.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z"/>
+            </svg>
+            Kirim Bukti ke WA Admin
+          </a>
+          <p id="paywallWaNumber" class="text-[11px] font-semibold text-slate-400">WhatsApp: +62 896-1094-9350</p>
+        </div>
+
+        <!-- Input Kode Aktivasi -->
+        <div class="pt-4 border-t border-slate-800 space-y-2.5">
+          <label for="activationCodeInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300">
+            4. Masukkan Kode Aktivasi
+          </label>
+          <form id="activationForm" class="space-y-2">
+            <input
+              id="activationCodeInput"
+              data-focusable="true"
+              type="text"
+              autocomplete="off"
+              placeholder="Contoh: NK-261222-270122-B-A7F3C91D"
+              class="tv-focus w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs lg:text-sm font-mono uppercase text-white placeholder-slate-500 focus:border-emerald-500 transition"
+            />
+            <button
+              id="btnActivateApp"
+              data-focusable="true"
+              type="submit"
+              class="tv-focus w-full py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs lg:text-sm transition cursor-pointer"
+            >
+              Aktifkan &amp; Buka Aplikasi
+            </button>
+          </form>
+
+          <p id="activationMessage" class="hidden text-xs rounded-xl px-3 py-2 border"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- 2. APLIKASI UTAMA PEMUTAR TV (TERBUKA JIKA SUDAH AKTIF)                 -->
+  <!-- ====================================================================== -->
+  <div id="appShell" class="hidden flex-col min-h-screen lg:h-screen lg:overflow-hidden">
+
+    <!-- HEADER -->
+    <header class="shrink-0 h-14 lg:h-16 bg-panel/95 backdrop-blur border-b border-slate-800/80 px-3 lg:px-5 flex items-center justify-between gap-2 z-40">
+      <!-- Brand (Ketuk 7x cepat untuk membuka Panel Admin tersembunyi) -->
+      <div id="secretTapHeader" class="flex items-center gap-2.5 min-w-0 select-none cursor-default">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-950/50 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 20h12M4 6a2 2 0 012-2h12a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2V6z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 8.5l4.5 2.5L10 13.5v-5z" fill="currentColor" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="brandTitleHeader" class="text-sm lg:text-base font-extrabold tracking-tight text-white truncate leading-tight">NONGTON KEH</h1>
+          <p id="headerChannelSubtitle" class="text-[11px] lg:text-xs text-emerald-400/90 truncate leading-tight">apps by @qidamzphotograph</p>
+        </div>
+      </div>
+
+      <!-- Tombol Navigasi Cepat -->
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="headerExpiryBadge" class="hidden md:inline-flex items-center px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-[11px] font-semibold text-amber-300"></span>
+
+        <button
+          id="btnToggleChannels"
+          data-focusable="true"
+          tabindex="0"
+          title="Buka/Tutup Daftar Channel (C)"
+          class="tv-focus inline-flex items-center gap-1.5 px-3 py-1.5 lg:py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs lg:text-sm font-semibold text-slate-100 transition cursor-pointer"
+        >
+          <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+          </svg>
+          <span class="hidden sm:inline">Channel</span>
+          <span id="channelCountBadge" class="px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/20 text-emerald-300 font-bold">0</span>
+        </button>
+
+        <button
+          id="btnTogglePromo"
+          data-focusable="true"
+          tabindex="0"
+          title="Tampilkan/Sembunyikan Panel Info & QR (P)"
+          class="tv-focus inline-flex items-center gap-1.5 px-3 py-1.5 lg:py-2 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-xs lg:text-sm font-semibold text-emerald-300 transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+          </svg>
+          <span id="promoToggleLabel" class="hidden sm:inline">Sembunyikan Promo</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col lg:flex-row min-h-0 relative">
+
+      <!-- VIDEO PLAYER UTAMA -->
+      <section
+        id="playerSection"
+        class="order-1 lg:order-2 sticky top-0 lg:static z-30 lg:z-auto w-full lg:flex-1 lg:min-w-0 bg-black flex flex-col justify-center"
+      >
+        <div
+          id="playerContainer"
+          tabindex="0"
+          data-focusable="true"
+          class="tv-focus relative w-full aspect-video lg:aspect-auto lg:h-full bg-black overflow-hidden group select-none"
+        >
+          <video
+            id="videoPlayer"
+            class="w-full h-full object-contain bg-black"
+            playsinline
+            webkit-playsinline
+            autoplay
+          ></video>
+
+          <!-- Overlay Atas -->
+          <div
+            id="playerTopOverlay"
+            class="controls-overlay absolute inset-x-0 top-0 p-3 lg:p-5 bg-gradient-to-b from-black/85 via-black/40 to-transparent flex items-start justify-between gap-3 pointer-events-none"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <div id="nowPlayingLogoWrap" class="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-slate-900/90 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
+                <svg class="w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-600/90 text-[10px] font-bold tracking-wider text-white uppercase shrink-0">
+                    <span class="w-1.5 h-1.5 rounded-full bg-white animate-live"></span> LIVE
+                  </span>
+                  <span id="nowPlayingFormat" class="px-1.5 py-0.5 rounded bg-slate-800/90 border border-slate-600/50 text-[10px] font-semibold text-emerald-300 uppercase">HLS</span>
+                  <span id="nowPlayingGroup" class="text-[11px] lg:text-xs text-slate-300 truncate hidden sm:inline">-</span>
+                </div>
+                <h2 id="nowPlayingTitle" class="text-sm lg:text-xl font-bold text-white truncate drop-shadow">Menyiapkan Siaran...</h2>
+              </div>
+            </div>
+          </div>
+
+          <!-- Indikator Loading -->
+          <div
+            id="loadingOverlay"
+            class="hidden absolute inset-0 bg-black/60 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3 z-10 pointer-events-none"
+          >
+            <div class="w-12 h-12 lg:w-14 lg:h-14 rounded-full border-4 border-slate-700 border-t-emerald-400 animate-spin"></div>
+            <p id="loadingText" class="text-xs lg:text-sm font-semibold text-slate-100 tracking-wide">Menghubungkan ke siaran...</p>
+          </div>
+
+          <!-- Overlay Error / Retry -->
+          <div
+            id="errorOverlay"
+            class="hidden absolute inset-0 bg-obsidian/92 flex flex-col items-center justify-center p-5 text-center z-20"
+          >
+            <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center mb-3">
+              <svg class="w-6 h-6 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+              </svg>
+            </div>
+            <h3 id="errorTitle" class="text-sm lg:text-lg font-bold text-white mb-1">Siaran Tidak Dapat Diputar</h3>
+            <p id="errorMessage" class="text-xs lg:text-sm text-slate-300 max-w-md mb-4 leading-relaxed"></p>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <button
+                id="btnRetryStream"
+                data-focusable="true"
+                tabindex="0"
+                class="tv-focus px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs lg:text-sm transition cursor-pointer"
+              >
+                Coba Lagi
+              </button>
+              <button
+                id="btnSwitchEngine"
+                data-focusable="true"
+                tabindex="0"
+                class="tv-focus px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-semibold text-xs lg:text-sm transition cursor-pointer"
+              >
+                Ganti Engine (HLS / TS)
+              </button>
+            </div>
+          </div>
+
+          <!-- Tombol Play Tengah -->
+          <button
+            id="bigPlayBtn"
+            aria-label="Putar Video"
+            class="hidden absolute inset-0 m-auto w-16 h-16 lg:w-20 lg:h-20 rounded-full bg-emerald-500/90 hover:bg-emerald-400 text-slate-950 flex items-center justify-center shadow-2xl transition transform hover:scale-105 z-10 cursor-pointer"
+          >
+            <svg class="w-8 h-8 lg:w-10 lg:h-10 ml-1" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+
+          <!-- Control Bar Bawah -->
+          <div
+            id="playerControls"
+     

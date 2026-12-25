@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NONGTON KEH - TV Streaming</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: { obsidian: '#070b14', panel: '#0f172a', card: '#131d33' },
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mpegts.js@latest/dist/mpegts.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    html, body { background: #070b14; color: #f1f5f9; font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif; }
+    .font-mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070b14; }
+    ::-webkit-scrollbar-thumb { background: #263554; border-radius: 9999px; }
+    .tv-focus:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; box-shadow: 0 0 0 5px rgba(251,191,36,0.25); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .qr-box canvas, .qr-box img { display: block !important; margin: 0 auto !important; width: 100% !important; height: auto !important; }
+    input[type="range"].volume-slider { -webkit-appearance: none; appearance: none; background: rgba(255,255,255,0.24); height: 4px; border-radius: 9999px; }
+    input[type="range"].volume-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 9999px; background: #10b981; border: 2px solid #fff; }
+    .controls-overlay { transition: opacity 220ms ease; }
+    .controls-hidden { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body class="bg-obsidian text-slate-100 antialiased overflow-x-hidden selection:bg-emerald-500/30">
+
+  <!-- 1. LAYAR AKTIVASI / PAYWALL -->
+  <section id="activationScreen" class="min-h-screen w-full bg-obsidian flex items-center justify-center p-4 sm:p-6 lg:p-10">
+    <div class="w-full max-w-5xl bg-panel border border-slate-800 rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+      <div class="lg:col-span-7 p-6 sm:p-8 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col gap-6">
+        <button id="brandTapPaywall" type="button" class="tv-focus flex items-center gap-3.5 text-left rounded-xl w-fit cursor-pointer">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 20h12M4 6a2 2 0 012-2h12a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2V6z"/>
+              <path d="M10 8.5l4.5 2.5L10 13.5v-5z" fill="currentColor"/>
+            </svg>
+          </div>
+          <div>
+            <h1 id="paywallBrand" class="text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-tight">NONGTON KEH</h1>
+            <p id="paywallTagline" class="text-xs font-medium text-emerald-400 mt-0.5">apps by @qidamzphotograph</p>
+          </div>
+        </button>
+
+        <p class="text-sm text-slate-300 leading-relaxed max-w-xl">
+          Pilih paket berlangganan, lakukan pembayaran, lalu kirim bukti transfer ke WhatsApp Admin untuk menerima <span class="text-amber-300 font-semibold">Kode Aktivasi</span>.
+        </p>
+
+        <div class="space-y-2.5">
+          <h2 class="text-xs font-semibold text-slate-400">1. Pilih Paket Layanan</h2>
+          <div id="paywallPackages" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div class="pt-5 border-t border-slate-800 space-y-1.5">
+          <h2 class="text-xs font-semibold text-amber-300">2. Metode Pembayaran</h2>
+          <p id="paywallPaymentInfo" class="text-sm text-slate-200 leading-relaxed whitespace-pre-line"></p>
+        </div>
+
+        <div class="pt-5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 mt-auto">
+          <div>
+            <p class="text-xs text-slate-400">ID Perangkat Anda</p>
+            <p id="paywallDeviceId" class="text-lg font-mono font-bold text-amber-300 tracking-wider mt-0.5">NK-0000-0000</p>
+          </div>
+          <button id="btnCopyDeviceId" type="button" class="tv-focus px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-white cursor-pointer">Salin ID</button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 p-6 sm:p-8 bg-[#0b1220] flex flex-col justify-center gap-7">
+        <div class="space-y-4 text-center">
+          <h2 class="text-xs font-semibold text-emerald-400">3. Konfirmasi &amp; Kirim Bukti Bayar</h2>
+          <div class="mx-auto bg-white p-3 rounded-2xl shadow-lg w-[200px]">
+            <div id="paywallQr" class="qr-box w-full aspect-square flex items-center justify-center"></div>
+          </div>
+          <p id="paywallWaDisplay" class="text-xs text-slate-400 font-mono"></p>
+          <a id="btnPaywallWa" href="#" target="_blank" rel="noopener noreferrer" class="tv-focus w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm">Kirim Bukti ke WA Admin</a>
+          <p class="text-[11px] text-slate-400">Scan QR pakai kamera HP atau ketuk tombol di atas untuk membuka WhatsApp.</p>
+        </div>
+
+        <div class="pt-6 border-t border-slate-800 space-y-3">
+          <label for="activationCodeInput" class="block text-xs font-semibold text-slate-200">4. Masukkan Kode Aktivasi</label>
+          <form id="activationForm" class="space-y-2.5">
+            <input id="activationCodeInput" type="text" autocomplete="off" placeholder="NK-261225-270124-B-A7F3C91D" class="tv-focus w-full bg-obsidian border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase text-white placeholder-slate-500" />
+            <button type="submit" class="tv-focus w-full py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm cursor-pointer">Aktifkan &amp; Buka Aplikasi</button>
+          </form>
+          <button id="btnStartTrial" type="button" class="tv-focus w-full py-2.5 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-100 font-semibold text-sm cursor-pointer">Coba Gratis (Mode Preview)</button>
+          <p id="activationMsg" class="hidden text-xs rounded-xl px-3 py-2 border"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. APLIKASI UTAMA PEMUTAR TV -->
+  <div id="appShell" class="hidden flex-col min-h-screen lg:h-screen lg:overflow-hidden bg-obsidian">
+    <header class="shrink-0 h-14 lg:h-16 bg-panel border-b border-slate-800 px-3 sm:px-5 flex items-center justify-between gap-3 z-40">
+      <button id="brandTapHeader" type="button" class="tv-focus flex items-center gap-2.5 min-w-0 rounded-lg text-left cursor-pointer">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 20h12M4 6a2 2 0 012-2h12a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2V6z"/>
+            <path d="M10 8.5l4.5 2.5L10 13.5v-5z" fill="currentColor"/>
+          </svg>
+        </div>
+        <span id="headerBrand" class="text-base font-extrabold tracking-tight text-white whitespace-nowrap shrink-0">NONGTON KEH</span>
+      </button>
+
+      <div id="headerExpiry" class="hidden md:flex items-center gap-2 text-xs text-slate-400 truncate"></div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnToggleChannels" type="button" class="tv-focus inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs sm:text-sm font-semibold text-white whitespace-nowrap cursor-pointer">
+          <span>Channel</span>
+          <span id="channelCountBadge" class="font-mono text-xs text-slate-300">0</span>
+        </button>
+        <button id="btnTogglePromo" type="button" class="tv-focus inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-xs sm:text-sm font-semibold text-emerald-300 whitespace-nowrap cursor-pointer">Info &amp; QR</button>
+      </div>
+    </header>
+
+    <main class="flex-1 flex flex-col lg:flex-row min-h-0">
+      <!-- PLAYER -->
+      <section class="order-1 lg:order-2 flex-1 min-w-0 bg-black flex flex-col justify-center shrink-0 lg:shrink">
+        <div id="playerWrap" class="relative w-full aspect-video lg:aspect-auto lg:h-full bg-black overflow-hidden select-none">
+          <video id="videoEl" class="w-full h-full object-contain bg-black" playsinline webkit-playsinline autoplay></video>
+
+          <div id="topOverlay" class="controls-overlay absolute inset-x-0 top-0 p-3 sm:p-5 bg-gradient-to-b from-black/85 via-black/45 to-transparent flex items-center gap-3 pointer-events-none">
+            <div id="nowLogo" class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-emerald-950/90 border border-emerald-800/70 text-emerald-300 flex items-center justify-center font-bold text-sm shrink-0">TV</div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 text-[11px] font-medium text-slate-300">
+                <span class="inline-flex items-center gap-1.5 text-red-400 font-bold uppercase"><span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>Live</span>
+                <span>·</span><span id="nowEngine" class="font-mono text-emerald-300">HLS</span>
+                <span>·</span><span id="nowGroup" class="truncate">-</span>
+              </div>
+              <h2 id="nowTitle" class="text-base sm:text-xl font-bold text-white truncate mt-0.5">Pilih channel</h2>
+            </div>
+          </div>
+
+          <div id="loadingOverlay" class="hidden absolute inset-0 bg-black/55 flex flex-col items-center justify-center gap-3 pointer-events-none z-10">
+            <div class="w-11 h-11 rounded-full border-[3px] border-slate-700 border-t-emerald-400 animate-spin"></div>
+            <p id="loadingText" class="text-xs sm:text-sm font-medium text-slate-100">Menghubungkan ke siaran...</p>
+          </div>
+
+          <div id="errorOverlay" class="hidden absolute inset-0 bg-obsidian flex flex-col items-center justify-center px-4 py-3 sm:p-6 text-center z-30 overflow-y-auto">
+            <h3 id="errorTitle" class="text-sm sm:text-lg font-bold text-white leading-tight">Siaran Tidak Dapat Diputar</h3>
+            <p id="errorDesc" class="text-[11px] sm:text-sm text-slate-300 max-w-md mt-1 mb-3 sm:mb-5 leading-snug"></p>
+            <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+              <button id="btnRetry" type="button" class="tv-focus px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer">Coba Lagi</button>
+              <button id="btnSwitchEngine" type="button" class="tv-focus px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold text-xs sm:text-sm cursor-pointer">Ganti Engine</button>
+              <button id="btnErrNext" type="button" class="tv-focus px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-xs sm:text-sm cursor-pointer">Channel Lain</button>
+            </div>
+          </div>
+
+          <div id="bottomControls" class="controls-overlay absolute inset-x-0 bottom-0 px-3 sm:px-5 pt-8 pb-3 sm:pb-4 bg-gradient-to-t from-black/90 via-black/55 to-transparent flex items-center justify-between gap-2 z-20">
+            <div class="flex items-center gap-1.5 sm:gap-2">
+              <button id="btnPrev" type="button" aria-label="Channel sebelumnya" class="tv-focus p-2 rounded-lg text-slate-200 hover:bg-white/10 cursor-pointer">&#9664;</button>
+              <button id="btnPlayPause" type="button" aria-label="Play atau Pause" class="tv-focus px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold cursor-pointer">Play</button>
+              <button id="btnNext" type="button" aria-label="Channel berikutnya" class="tv-focus p-2 rounded-lg text-slate-200 hover:bg-white/10 cursor-pointer">&#9654;</button>
+              <button id="btnMute" type="button" aria-label="Mute" class="tv-focus px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-white/10 cursor-pointer">Suara</button>
+              <input id="volSlider" type="range" min="0" max="1" step="0.05" value="0.85" class="volume-slider hidden sm:block w-20" />
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btnEngine" type="button" class="tv-focus px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-mono font-semibold text-slate-100 cursor-pointer">Auto</button>
+              <button id="btnReload" type="button" class="tv-focus px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-white/10 cursor-pointer">Reload</button>
+              <button id="btnFs" type="button" class="tv-focus px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white cursor-pointer">Full</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHANNEL SIDEBAR -->
+      <aside id="channelPanel" class="order-2 lg:order-1 w-full lg:w-[320px] xl:w-[340px] shrink-0 bg-panel border-t lg:border-t-0 lg:border-r border-slate-800 flex flex-col min-h-0 flex-1 lg:flex-none lg:h-full">
+        <div class="p-3 border-b border-slate-800 space-y-2.5 shrink-0">
+          <input id="searchInput" type="search" placeholder="Cari channel atau kategori..." class="tv-focus w-full bg-obsidian border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500" />
+          <div id="sourceTabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5"></div>
+          <div id="catTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+        </div>
+        <div id="channelList" class="flex-1 overflow-y-auto divide-y divide-slate-800/60"></div>
+      </aside>
+
+      <!-- RIGHT INFO & QR PANEL -->
+      <aside id="promoPanel" class="hidden order-3 w-full lg:w-[300px] shrink-0 bg-panel border-t lg:border-t-0 lg:border-l border-slate-800 flex-col overflow-y-auto">
+        <div class="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between">
+          <h2 class="text-sm font-bold text-white">Info &amp; Bantuan</h2>
+          <button id="btnClosePromo" type="button" class="tv-focus px-2 py-1 rounded text-xs text-slate-400 hover:text-white cursor-pointer">Tutup</button>
+        </div>
+        <div class="p-4 flex flex-col gap-6">
+          <div class="space-y-3 text-center">
+            <h3 id="promoTitle" class="text-sm font-bold text-white">Butuh Bantuan atau Perpanjang Paket?</h3>
+            <p id="promoDesc" class="text-xs text-slate-400 leading-relaxed"></p>
+            <div class="mx-auto bg-white p-3 rounded-2xl shadow-lg w-[160px]">
+              <div id="promoQr" class="qr-box w-full aspect-square flex items-center justify-center"></div>
+            </div>
+            <a id="btnPromoWa" href="#" target="_blank" rel="noopener noreferrer" class="tv-focus w-full inline-flex items-center justify-center py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Hubungi WA Admin</a>
+            <p id="promoWaDisplay" class="text-xs text-slate-400 font-mono"></p>
+          </div>
+          <div class="pt-5 border-t border-slate-800 space-y-2 text-xs">
+            <div class="flex justify-between"><span class="text-slate-400">Paket</span><span id="statusPkg" class="text-slate-100 font-medium"></span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Berlaku s/d</span><span id="statusExp" class="font-mono text-amber-300"></span></div>
+            <div class="flex justify-between"><span class="text-slate-400">ID Perangkat</span><span id="statusDev" class="font-mono text-slate-200"></span></div>
+          </div>
+          <div class="pt-5 border-t border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold text-slate-300">Sumber Playlist</h3>
+              <button id="btnRefreshSources" type="button" class="tv-focus text-xs font-medium text-emerald-400 cursor-pointer">Muat Ulang</button>
+            </div>
+            <ul id="sourceStatusList" class="space-y-2 text-xs"></ul>
+          </div>
+          <button id="btnLogout" type="button" class="tv-focus w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">Kembali ke Layar Aktivasi</button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 3. PANEL ADMIN TERSEMBUNYI (KETUK LOGO 7X) -->
+  <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl bg-panel border border-slate-700 rounded-3xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">Panel Admin</h2>
+        <button id="btnCloseAdmin" type="button" class="tv-focus px-2.5 py-1 rounded-lg text-xs text-slate-300 hover:bg-slate-800 cursor-pointer">Tutup</button>
+      </div>
+      <div class="p-6 overflow-y-auto flex-1">
+        <form id="adminAuthForm" class="max-w-sm mx-auto space-y-4">
+          <h3 id="adminAuthTitle" class="text-base font-bold text-white text-center">Atur PIN Admin Pertama Kali</h3>
+          <p id="adminAuthDesc" class="text-xs text-slate-400 text-center">PIN disimpan sebagai hash di perangkat ini.</p>
+          <input id="adminPinInput" type="password" minlength="4" required placeholder="Minimal 4 karakter" class="tv-focus w-full bg-obsidian border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+          <p id="adminAuthErr" class="hidden text-xs text-red-300"></p>
+          <button type="submit" class="tv-focus w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-sm cursor-pointer">Lanjutkan</button>
+        </form>
+
+        <div id="adminDashboard" class="hidden space-y-6">
+          <div class="space-y-3">
+            <h3 class="text-sm font-bold text-amber-300">Generator Kode Aktivasi</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input id="genDeviceId" type="text" placeholder="ID Perangkat (NK-XXXX-XXXX)" class="tv-focus bg-obsidian border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono uppercase text-white" />
+              <select id="genPlan" class="tv-focus bg-obsidian border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></select>
+            </div>
+            <button id="btnGenCode" type="button" class="tv-focus px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-sm cursor-pointer">Buat Kode Aktivasi</button>
+            <div id="genResultWrap" class="hidden bg-obsidian border border-slate-700 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+              <code id="genResultCode" class="font-mono font-bold text-amber-300 text-sm break-all"></code>
+              <button id="btnCopyGenCode" type="button" class="tv-focus px-3 py-1 rounded bg-slate-800 text-xs font-semibold text-white cursor-pointer">Salin</button>
+            </div>
+          </div>
+
+          <form id="adminConfigForm" class="pt-5 border-t border-slate-800 space-y-3">
+            <h3 class="text-sm font-bold text-emerald-400">Pengaturan Brand &amp; Server Master</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input id="cfgBrand" type="text" placeholder="Nama Brand" class="tv-focus bg-obsidian border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+              <input id="cfgWa" type="text" placeholder="No WA (628...)" class="tv-focus bg-obsidian border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white" />
+            </div>
+            <textarea id="cfgPay" rows="2" placeholder="Info Pembayaran" class="tv-focus w-full bg-obsidian border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></textarea>
+            <input id="cfgMaster1" type="url" placeholder="URL Server Master 1" class="tv-focus w-full bg-obsidian border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white" />
+            <input id="cfgMaster2" type="url" placeholder="URL Server Master 2" class="tv-focus w-full bg-obsidian border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white" />
+            <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+              <input id="cfgTrial" type="checkbox" class="accent-emerald-500" />
+              Izinkan tombol Coba Gratis (Mode Preview)
+            </label>
+            <p id="cfgSaveMsg" class="hidden text-xs text-emerald-300"></p>
+            <button type="submit" class="tv-focus px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm cursor-pointer">Simpan Pengaturan</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function() {
+  const LOCAL_M3U_CHANNELS = [{"n":"INEWS+","u":"https://live.rctiplus.id/rctiplus/inews_720p.m3u8","g":"TV Lokal","f":"HLS"},{"n":"GLOBAL TV+","u":"https://live.rctiplus.id/rctiplus/gtv_720p.m3u8","g":"TV Lokal","f":"HLS"},{"n":"SCTV HD","u":"http://id1.indostreamingtv.com/live/sctv/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"METRO TV HD","u":"http://edge.metrotvnews.com:1935/live-edge/smil:metro.smil/chunklist_w2006790992_b1492000_sleng.m3u8","g":"TV Lokal","f":"HLS"},{"n":"NET TV","u":"http://45.126.83.51/qwr9ew/s/s08/01.m3u8","g":"TV Lokal","f":"HLS"},{"n":"NET TV HD","u":"http://id2.indostreamingtv.com/live/nettv/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"CNN","u":"https://live.cnnindonesia.com/livecnn/smil:cnntv.smil/playlist.m3u8","g":"Berita","f":"HLS"},{"n":"CNBC","u":"https://live.cnbcindonesia.com/livecnbc/smil:cnbctv.smil/playlist.m3u8","g":"Berita","f":"HLS"},{"n":"ANTV","u":"http://id2.indostreamingtv.com/live/antv/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"INDOSIAR","u":"http://id1.indostreamingtv.com/live/indosiar/index.m3u","g":"TV Lokal","f":"HLS"},{"n":"INDOSIAR HD","u":"http://id1.indostreamingtv.com/live/indosiar/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"TRANS 7","u":"http://video.detik.com/trans7/smil:trans7.smil/chunklist_w1925750281_b384000_sleng.m3u8","g":"TV Lokal","f":"HLS"},{"n":"TV ONE","u":"http://id1.indostreamingtv.com/live/tv444/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"TRANS TV +","u":"http://id2.indostreamingtv.com/live/tv33/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"TRANS TV","u":"http://video.detik.com/transtv/smil:transtv.smil/chunklist_w1982763047_b384000_sleng.m3u8","g":"TV Lokal","f":"HLS"},{"n":"TVRI +","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRINasional)/Stream(02)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"DAAI TV","u":"http://210.210.155.35/qwr9ew/s/s13/01.m3u8","g":"TV Lokal","f":"HLS"},{"n":"BERITA SATU","u":"http://edge.linknetott.swiftserve.com/live/BsNew/amlst:beritasatunewsbs/playlist.m3u8","g":"TV Lokal","f":"HLS"},{"n":"RRI NET","u":"http://36.89.47.217:11935/rrinet/live/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"RTV","u":"http://210.210.155.35/qwr9ew/s/s12/index1.m3u8","g":"TV Lokal","f":"HLS"},{"n":"TVKU","u":"http://103.30.1.14:8080/hls/live.m3u8","g":"TV Lokal","f":"HLS"},{"n":"DANGDUT","u":"http://edge.linknetott.swiftserve.com/live/BSgroup/amlst:dangdutch/playlist.m3u8","g":"TV Lokal","f":"HLS"},{"n":"JGO","u":"http://edge.linknetott.swiftserve.com/live/BSgroup/amlst:jgoch/chunklist_b2288000.m3u8","g":"TV Lokal","f":"HLS"},{"n":"MNCTV","u":"http://id6.indostreamingtv.com/live/mnctv/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"GLOBALTV","u":"http://id6.indostreamingtv.com/live/tv1/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"RCTI","u":"http://id6.indostreamingtv.com/live/rcti/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"TRANS7","u":"http://id2.indostreamingtv.com/live/trans7/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"TVONE","u":"https://cdn-livetv1.metube.id/hls/tvone_240/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"METROTV","u":"http://edge.metrotvnews.com:1935/live-edge/smil:metro.smil/chunklist_w391596422_b1492000_sleng.m3u8","g":"TV Lokal","f":"HLS"},{"n":"INEWSTV","u":"https://cdn-livetv5.metube.id/hls/inewstv_240/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"RTV","u":"http://210.210.155.35/session/0c55f20a-0998-11ea-875c-b82a72d63267/qwr9ew/s/s12/01.m3u8","g":"TV Lokal","f":"HLS"},{"n":"CNN TV","u":"https://live.cnnindonesia.com/livecnn/smil:cnntv.smil/chunklist_w1299546647_b384000_sleng.m3u8","g":"TV Lokal","f":"HLS"},{"n":"INDOSIAR","u":"http://210.210.155.35/session/9ec7c73c-099b-11ea-aff4-b82a72d63267/qwr9ew/s/s04/01.m3u8","g":"TV Lokal","f":"HLS"},{"n":"SCTV","u":"https://cdn-livetv1.metube.id/hls/sctv_480/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"TVRI","u":"https://cdn-livetv1.metube.id/hls/tvri_480/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"MNCSPORT","u":"https://cdn-livetv1.metube.id/hls/mncsport_240/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"IDXTV","u":"https://cdn-livetv1.metube.id/hls/idxchannel_240/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"JAKTV","u":"https://cdn-livetv1.metube.id/hls/jaktv_480/536549.ts","g":"TV Lokal","f":"TS"},{"n":"JTV","u":"https://cdn-livetv1.metube.id/hls/jtv_240/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"DISNEY JUNIOR","u":"http://103.47.132.164/PLTV/88888888/224/3221226011/04.m3u8","g":"Anak & Anime","f":"HLS"},{"n":"DUCK TV","u":"http://livecdnh3.tvanywhere.ae/hls/duck/06.m3u8","g":"Anak & Anime","f":"HLS"},{"n":"EBS TV","u":"http://ebsonair.ebs.co.kr:1935/ebsutablet500k/tablet500k/playlist.m3u8","g":"Anak & Anime","f":"HLS"},{"n":"MYKIDS","u":"http://210.210.155.35/qwr9ew/s/s30/index2.m3u8","g":"Anak & Anime","f":"HLS"},{"n":"ANIMAX","u":"http://210.210.155.35/dr9445/h/h144/index2.m3u8","g":"Anak & Anime","f":"HLS"},{"n":"MIAOMI","u":"https://d3kw4vhbdpgtqk.cloudfront.net/hls/miaomipcweb/prog_index.m3u8","g":"Anak & Anime","f":"HLS"},{"n":"MY CINEMA","u":"http://210.210.155.35/x6bnqe/s/s31/S4/mnf.m3u8","g":"Film","f":"HLS"},{"n":"RAY MOVIE","u":"http://b2everyrai-lh.akamaihd.net/i/raimovie_1@67348/master.m3u8","g":"Film","f":"HLS"},{"n":"CALESTIAL MOVIE","u":"http://210.210.155.35/qwr9ew/s/s33/index.m3u8","g":"Film","f":"HLS"},{"n":"KIX","u":"http://210.210.155.35/session/e269237c-7e3d-11e8-a249-b82a72d63267/uq2663/h/h07/01.m3u8","g":"Film","f":"HLS"},{"n":"NET","u":"http://boosstalive1-a.akamaihd.net/f894a6ebf56c4569bea516042afd1d55/ap-southeast-1/5664852414001/profile_0/chunklist.m3u8","g":"TV Lokal","f":"HLS"},{"n":"ANTV","u":"http://210.210.155.35/qwr9ew/s/s07/index1.m3u8","g":"TV Lokal","f":"HLS"},{"n":"RTV","u":"http://210.210.155.35/session/08fb7806-059c-11e9-9d77-c81f66f89318/qwr9ew/s/s12/01.m3u8","g":"TV Lokal","f":"HLS"},{"n":"METROTV","u":"http://edge.metrotvnews.com:1935/live-edge/smil:metro.smil/master.m3u8","g":"TV Lokal","f":"HLS"},{"n":"KOMPASTV","u":"http://210.210.155.35/qwr9ew/s/s09/index1.m3u8","g":"Internasional","f":"HLS"},{"n":"TRANSVISION","u":"http://210.210.155.35/uq2663/h/h234/index2.m3u8","g":"TV Lokal","f":"HLS"},{"n":"CNN INDONESIA HD","u":"https://live.cnnindonesia.com/livecnn/smil:cnntv.smil/chunklist_w1705215623_b384000_sleng.m3u8","g":"Berita","f":"HLS"},{"n":"BERITA SATU HD","u":"http://edge.linknetott.swiftserve.com/live/BsNew/amlst:bsnew/playlist.m3u8","g":"TV Lokal","f":"HLS"},{"n":"HELLO TV HD","u":"http://playbackn20.aotg-video.astro.com.my/CH2/master_HELLO_8_05.m3u8","g":"Internasional","f":"HLS"},{"n":"KIX SD","u":"http://210.210.155.35/session/e269237c-7e3d-11e8-a249-b82a72d63267/uq2663/h/h07/02.m3u8","g":"Film & Drama","f":"HLS"},{"n":"thrill SD","u":"http://210.210.155.35/session/c8a974dc-7e3d-11e8-bf09-b82a72d63267/qwr9ew/s/s34/02.m3u8","g":"Film & Drama","f":"HLS"},{"n":"thrill HD","u":"http://210.210.155.35/session/c8a974dc-7e3d-11e8-bf09-b82a72d63267/qwr9ew/s/s34/01.m3u8","g":"Film & Drama","f":"HLS"},{"n":"SONY CHANEL","u":"http://210.210.155.35/uq2663/h/h142/01.m3u8","g":"Film & Drama","f":"HLS"},{"n":"CINEMA WORD","u":"http://210.210.155.35/uq2663/h/h04/index2.m3u8","g":"Film & Drama","f":"HLS"},{"n":"WOWOW MOVIES","u":"http://192.240.127.34:1935/live/cs27.stream/playlist.m3u8?wowzasessionid=1300220279","g":"Film & Drama","f":"HLS"},{"n":"SYFY","u":"http://23.237.22.82:8086/udp/127.0.0.1:56063","g":"Film & Drama","f":"UDP"},{"n":"HALLMARK MOVIES&MYSTERIES","u":"http://23.237.22.82:8086/udp/127.0.0.1:56067","g":"Film & Drama","f":"UDP"},{"n":"FOX MOVIES","u":"http://streaming.i-sat.tv:8081/livestream/fox/playlist.m3u8","g":"Film & Drama","f":"HLS"},{"n":"FOX MOVIES PREMIUM","u":"http://161.0.157.6/PLTV/88888888/224/3221226321/index.m3u8","g":"Film & Drama","f":"HLS"},{"n":"FOX MOVIES COMEDY","u":"http://161.0.157.9/PLTV/88888888/224/3221226800/03.m3u8","g":"Film & Drama","f":"HLS"},{"n":"HBO 2","u":"http://161.0.157.5/PLTV/88888888/224/3221227026/03.m3u8?fluxustv.m3u8","g":"Film & Drama","f":"HLS"},{"n":"SHOWTIME HD","u":"http://80.80.160.168/live/7/live.m3u8","g":"Film & Drama","f":"HLS"},{"n":"Sony One HD","u":"http://210.210.155.35/uq2663/h/h13/index.m3u8","g":"Film & Drama","f":"HLS"},{"n":"SBS IN","u":"http://210.210.155.35/uq2663/h/h28/index2.m3u8","g":"Film & Drama","f":"HLS"},{"n":"SBS IN","u":"http://210.210.155.35/uq2663/h/h28/index1.m3u8","g":"Film & Drama","f":"HLS"},{"n":"K-Drama","u":"http://210.210.155.35/session/315760d4-7c81-11e8-ba87-b82a72d63267/qwr9ew/s/s42/index.m3u8","g":"Film & Drama","f":"HLS"},{"n":"K+","u":"http://rr.dens.tv/h/h08/index2.m3u8","g":"Internasional","f":"HLS"},{"n":"KBS WORLD","u":"http://edge.linknetott.swiftserve.com/channelgroup5/cg542production/ch262/03.m3u8","g":"Film & Drama","f":"HLS"},{"n":"ASTRO AWANI","u":"http://bcoveliveios-i.akamaihd.net/hls/live/225864/4508222217001/master.m3u8","g":"Internasional","f":"HLS"},{"n":"ASTRO GO SHOP","u":"http://playback01.aotg-video.astro.com.my/AOTGHLS/master_AGSS.m3u8","g":"Internasional","f":"HLS"},{"n":"TV IKIM","u":"http://edge.vediostream.com/abr/tvikim/playlist.m3u8","g":"Religi","f":"HLS"},{"n":"Itali SPORTS HD","u":"http://wms.shared.streamshow.it/irctv/mp4:irctv/playlist.m3u8","g":"Olahraga","f":"HLS"},{"n":"FOX SPORT 1","u":"http://45.58.62.92:8080","g":"Olahraga","f":"OTHER"},{"n":"SENTANA SPORT+","u":"http://ott-cdn.ucom.am/s82/03.m3u8","g":"Olahraga","f":"HLS"},{"n":"SENTANA SPORT","u":"http://ott-cdn.ucom.am/s81/03.m3u8","g":"Olahraga","f":"HLS"},{"n":"SPORTSMAX","u":"http://161.0.157.5/PLTV/88888888/224/3221226766/03.m3u8","g":"Internasional","f":"HLS"},{"n":"ESPN","u":"http://80.80.160.168/live/6/live.m3u8","g":"Olahraga","f":"HLS"},{"n":"ABU DHABI SPORT","u":"http://adtv.ercdn.net/adsport1/adsport1_480p.m3u8","g":"Olahraga","f":"HLS"},{"n":"ABU DHABI SPORT 2","u":"http://adtv.ercdn.net/adsport2/adsport2_480p.m3u8","g":"Olahraga","f":"HLS"},{"n":"Stadium Sports Network","u":"https://d28avce4cnwu2y.cloudfront.net/v1/manifest/61a556f78e4547c8ab5c6297ea291d6350767ca2/Mux/37f5dd6d-5713-4998-8354-8c6675612b42/0.m3u8","g":"Olahraga","f":"HLS"},{"n":"TVA SPORT","u":"http://ccma-tva-int-cellnex-live-hls.secure.footprint.net/int/ngrp:es3_web/chunklist.m3u8","g":"Olahraga","f":"HLS"},{"n":"X SPORT","u":"http://95.67.103.251/hls/xsport_ua_hi/index.m3u8","g":"Olahraga","f":"HLS"},{"n":"FLOW SPORTS1","u":"http://161.0.157.9/PLTV/88888888/224/3221226899/03.m3u8","g":"Internasional","f":"HLS"},{"n":"FOX SPORT RACING","u":"http://161.0.157.8/PLTV/88888888/224/3221226181/index.m3u8","g":"Olahraga","f":"HLS"},{"n":"VIASAT SPORT","u":"http://109.248.236.41:4433/udp/238.1.1.50:1234","g":"Olahraga","f":"UDP"},{"n":"AD SPORT 1","u":"http://adtv.ercdn.net/adsport1/adsport1_720p.m3u8","g":"Olahraga","f":"HLS"},{"n":"AD SPORT 2","u":"http://adtv.ercdn.net/adsport2/adsport2_720p.m3u8","g":"Olahraga","f":"HLS"},{"n":"FOX SPORT 3","u":"http://210.210.155.35/uq2663/h/h21/index1.m3u8","g":"Olahraga","f":"HLS"},{"n":"ALL SPORTS","u":"http://cdn1.live.irib.ir:1935/channel-live/smil:varzesh.smil/chunklist_b307200_slFa.m3u8","g":"Olahraga","f":"HLS"},{"n":"ASTRO ARENA","u":"http://playbackn5.aotg-video.astro.com.my/CH1/master_ARENA_8.m3u8","g":"Olahraga","f":"HLS"},{"n":"ATGV 1 SPORT","u":"https://httpcache0-00688-cacheliveedge0.dna.qbrick.com/00688-cacheliveedge0/out/u/atg_sdi_1_free_3.m3u8","g":"Olahraga","f":"HLS"},{"n":"BT SPORT/ESPN","u":"http://31.220.0.196:8081/live/ctvb4/playlist.m3u8","g":"Olahraga","f":"HLS"},{"n":"FISHING NETWORK","u":"http://161.0.157.8/PLTV/88888888/224/3221226811/index.m3u8","g":"Olahraga","f":"HLS"},{"n":"KUWAIT ONE","u":"http://wms.tecnoxia.com:1935/8158/8158/chunklist_w299184953.m3u8","g":"Internasional","f":"HLS"},{"n":"MLB NETWORK","u":"http://mlblive-akc.mlb.com/ls01/mlbam/mlb_network/NETWORK_LINEAR_1/MLB_VIDEO_MLBN_FAUX_LINEAR_STREAM_1_MLBN_Linear_Stream_Friday_20180420_1524239987507/3000K/3000_slide.m3u8","g":"Olahraga","f":"HLS"},{"n":"NBA TV","u":"http://31.220.0.134:8081/live/nba/playlist.m3u8","g":"Olahraga","f":"HLS"},{"n":"REAL MADRID TV","u":"https://rmtv24hweblive-lh.akamaihd.net/i/rmtv24hweben_1@300662/index_3_av-b.m3u8?sd=10&rebase=on","g":"Olahraga","f":"HLS"},{"n":"REDBULL TV","u":"https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master_3360.m3u8","g":"Olahraga","f":"HLS"},{"n":"SKY SPORT F1","u":"http://31.220.0.134:8081/live/jtvf1/playlist.m3u8","g":"Olahraga","f":"HLS"},{"n":"100% Automoto SPORT","u":"http://100automoto.tv:1935/bgtv1/autotv/playlist.m3u8","g":"Olahraga","f":"HLS"},{"n":"TVA SPORT","u":"https://ccma-tva-int-cellnex-live-hls.secure.footprint.net/int/ngrp:es3_web/chunklist.m3u8","g":"Olahraga","f":"HLS"},{"n":"BTN SPORTS","u":"http://161.0.157.38/PLTV/88888888/224/3221226177/index.m3u8","g":"Olahraga","f":"HLS"},{"n":"ESPN 2","u":"http://161.0.157.8/PLTV/88888888/224/3221226881/index.m3u8","g":"Olahraga","f":"HLS"},{"n":"AniPlus","u":"http://210.210.155.35/session/0d216142-f3f5-11e8-ab67-89df93dc8d44/dr9445/h/h02/01.m3u8","g":"Anak & Anime","f":"HLS"},{"n":"CARTOON NETWORK 1","u":"http://161.0.157.9/PLTV/88888888/224/3221226843/index.m3u8","g":"Anak & Anime","f":"HLS"},{"n":"ANIMAX","u":"http://210.210.155.35/session/83bc2526-da69-11e8-881b-c81f66f89318/dr9445/h/h144/index2.m3u8","g":"Anak & Anime","f":"HLS"},{"n":"Discovery ID","u":"http://80.80.160.168/live/5/500000/live.m3u8","g":"Dokumenter","f":"HLS"},{"n":"Fish Channel","u":"http://161.0.157.9/PLTV/88888888/224/3221226811/index.m3u8","g":"Dokumenter","f":"HLS"},{"n":"Foodie Channel","u":"http://edge.linknetott.swiftserve.com/live/BSgroup/amlst:foodiee/playlist.m3u8","g":"Dokumenter","f":"HLS"},{"n":"MAKKAH","u":"http://210.210.155.35/qwr9ew/s/s28/01.m3u8","g":"Religi","f":"HLS"},{"n":"MADINAH","u":"http://210.210.155.35/qwr9ew/s/s27/01.m3u8","g":"Religi","f":"HLS"},{"n":"RODJA TV","u":"http://rr2.dens.tv/s/s14/index1.m3u8","g":"Religi","f":"HLS"},{"n":"ASWAJA TV","u":"http://stream.aswajadev.com:8081/liveas/stream/playlist.m3u8","g":"Religi","f":"HLS"},{"n":"WESAL TV","u":"http://119.235.249.60:1935/wesaltv/live/chunklist_w454796056.m3u8","g":"Religi","f":"HLS"},{"n":"SURAU TV","u":"http://wowza60.indostreamserver.com:1935/surautv/live/playlist.m3u8","g":"Religi","f":"HLS"},{"n":"TAHFIDZ TV","u":"http://119.235.249.58:1935/tahfidztv/live/playlist.m3u8","g":"Religi","f":"HLS"},{"n":"TLC","u":"http://80.80.160.168/live/2/live.m3u8","g":"Dokumenter","f":"HLS"},{"n":"HOME&LIVING","u":"http://edge.linknetott.swiftserve.com/live/BSgroup/amlst:homelivinghd/playlist.m3u8","g":"Dokumenter","f":"HLS"},{"n":"Stream UQ2663 H03","u":"http://210.210.155.35/session/a1876b84-11cc-11e9-a55e-c81f66f89318/uq2663/h/h03/01.m3u8","g":"Internasional","f":"HLS"},{"n":"Stream DR9445 H16","u":"http://210.210.155.35/dr9445/h/h16/index2.m3u8","g":"Internasional","f":"HLS"},{"n":"Stream DR9445 H15","u":"http://210.210.155.35/dr9445/h/h15/index2.m3u8","g":"Internasional","f":"HLS"},{"n":"ch103","u":"http://vod.linknetott.swiftcontent.com/Content/HLS/Live/Channel(ch103)/index.m3u8","g":"Internasional","f":"HLS"},{"n":"Stream S33","u":"http://rr2.dens.tv/s/s33/index2.m3u8","g":"Internasional","f":"HLS"},{"n":"CINEMA WORLD","u":"http://210.210.155.35/session/833fafca-11cb-11e9-a870-c81f66f89318/uq2663/h/h04/02.m3u8","g":"Film & Drama","f":"HLS"},{"n":"Stream UQ2663 H11","u":"http://210.210.155.35/session/c4f40aca-11ca-11e9-a870-c81f66f89318/uq2663/h/h11/01.m3u8","g":"Internasional","f":"HLS"},{"n":"Stream CG013PRODUCTION CH29","u":"http://edge.linknetott.swiftserve.com/channelgroup1/cg013production/ch29/02.m3u8","g":"Internasional","f":"HLS"},{"n":"Stream UQ2663 H10","u":"http://210.210.155.35/session/0e52fa1e-11cb-11e9-a870-c81f66f89318/uq2663/h/h10/01.m3u8","g":"Internasional","f":"HLS"},{"n":"Stream H05","u":"http://rr.dens.tv/h/h05/index2.m3u8","g":"Internasional","f":"HLS"},{"n":"FOX","u":"http://vod.linknetott.swiftcontent.com/Content/HLS/Live/Channel(ch328)/index.m3u8","g":"Film & Drama","f":"HLS"},{"n":"FOX ACTION MOVIES","u":"http://vod.linknetott.swiftcontent.com/Content/HLS/Live/Channel(ch312)/index.m3u8","g":"Film & Drama","f":"HLS"},{"n":"FOX CRIME HD","u":"http://edge.linknetott.swiftserve.com/channelgroup2/cg210production/ch329/02.m3u8","g":"Film & Drama","f":"HLS"},{"n":"FOX FAMILIY MOVIES","u":"http://vod.linknetott.swiftcontent.com/Content/HLS/Live/Channel(ch331)/index.m3u8","g":"Film & Drama","f":"HLS"},{"n":"ch327","u":"http://vod.linknetott.swiftcontent.com/Content/HLS/Live/Channel(ch327)/index.m3u8","g":"Internasional","f":"HLS"},{"n":"FOX MOVIES","u":"http://vod.linknetott.swiftcontent.com/Content/HLS/Live/Channel(ch309)/index.m3u8","g":"Film & Drama","f":"HLS"},{"n":"HISTORY CHANNEL","u":"http://vod.linknetott.swiftcontent.com/Content/HLS/Live/Channel(ch45)/index.m3u8","g":"Dokumenter","f":"HLS"},{"n":"Stream UQ2663 H37","u":"http://210.210.155.35/uq2663/h/h37/index2.m3u8","g":"Internasional","f":"HLS"},{"n":"K+","u":"http://210.210.155.35/session/ae30bcaa-0c95-11e9-8e7a-c81f66f89318/uq2663/h/h08/01.m3u8","g":"Internasional","f":"HLS"},{"n":"K DRAMA","u":"http://210.210.155.35/session/50583bd2-e57e-11e8-8760-b82a72d63267/qwr9ew/s/s42/index2.m3u8","g":"Film & Drama","f":"HLS"},{"n":"Stream UQ2663 H07","u":"http://210.210.155.35/session/a45c93be-048b-11e9-8761-b82a72d63267/uq2663/h/h07/01.m3u8","g":"Internasional","f":"HLS"},{"n":"ch368","u":"http://vod.linknetott.swiftcontent.com/Content/HLS/Live/Channel(ch368)/Stream(01)/index.m3u8","g":"Internasional","f":"HLS"},{"n":"Stream S4 MNF M3U8","u":"http://210.210.155.35/session/8682945e-e57f-11e8-8e07-c81f66f89318/x6bnqe/s/s31/S4/mnf.m3u8","g":"Internasional","f":"HLS"},{"n":"Stream CG015PRODUCTION CH38","u":"http://edge.linknetott.swiftserve.com/channelgroup1/cg015production/ch38/02.m3u8","g":"Internasional","f":"HLS"},{"n":"Stream CG014PRODUCTION CH39","u":"http://edge.linknetott.swiftserve.com/channelgroup1/cg014production/ch39/02.m3u8","g":"Internasional","f":"HLS"},{"n":"Stream H06","u":"http://rr.dens.tv/h/h06/index2.m3u8","g":"Internasional","f":"HLS"},{"n":"Stream CG404PRODUCTION CH339","u":"http://edge.linknetott.swiftserve.com/channelgroup4/cg404production/ch339/02.m3u8","g":"Internasional","f":"HLS"},{"n":"Stream CG529PRODUCTION CH340","u":"http://edge.linknetott.swiftserve.com/channelgroup5/cg529production/ch340/02.m3u8","g":"Internasional","f":"HLS"},{"n":"ZEE BIOSKOP","u":"http://rr2.dens.tv/s/s32/index2.m3u8","g":"Film & Drama","f":"HLS"},{"n":"DA VINCI KIDS","u":"http://rr.dens.tv/h/h01/index2.m3u8","g":"Anak & Anime","f":"HLS"},{"n":"eGG NETWORK","u":"http://vod.linknetott.swiftcontent.com/Content/HLS/Live/Channel(ch319)/index.m3u8","g":"Olahraga","f":"HLS"},{"n":"Karaoke Channel","u":"http://edge.linknetott.swiftserve.com/live/BSgroup/amlst:karaokech/playlist.m3u8","g":"Musik","f":"HLS"},{"n":"MiX Music","u":"http://edge.linknetott.swiftserve.com/live/BSgroup/amlst:mixch/playlist.m3u8","g":"Musik","f":"HLS"},{"n":"TMusic","u":"http://118.97.167.8/jhos/allegro.m3u8?stime=20180828230000&etime=20180829000000&encoded=0ccbf73b1c337c27949af","g":"Musik","f":"HLS"},{"n":"MUSIC CHOICE","u":"http://edge.music-choice-play-chaina1.top.comcast.net/PlayMetadataInserter/play/chunklist.m3u8","g":"Musik","f":"HLS"},{"n":"MUSIC TOP","u":"http://live-edge01.telecentro.net.ar/live/smil:musictop.smil/chunklist_w767435128_b2028000_sleng.m3u8","g":"Musik","f":"HLS"},{"n":"BOX HITS","u":"http://csm-e.tm.yospace.com/csm/extlive/boxplus01,boxhits-desktop.m3u8?yo.up=http%3a%2f%2fboxtv-origin-elb.cds1.yospace.com%2fuploads%2fboxhits%2f","g":"Musik","f":"HLS"},{"n":"ONE","u":"http://rtmp.one.by:1300","g":"Internasional","f":"OTHER"},{"n":"ABC NEWS","u":"http://live.field59.com/wwsb/ngrp:wwsb1_all/playlist.m3u8","g":"Berita","f":"HLS"},{"n":"ALJAZEERA","u":"http://aljazeera-eng-hd-live.hls.adaptive.level3.net/aljazeera/english2/index1296.m3u8","g":"Berita","f":"HLS"},{"n":"ARISE NEWS","u":"http://contributionstreams.ashttp9.visionip.tv/live/visiontv-contributionstreams-arise-tv-hsslive-25f-16x9-SD/chunklist.m3u8","g":"Berita","f":"HLS"},{"n":"BLOOMBERG 2","u":"https://liveproduseast.global.ssl.fastly.net/btv/desktop/us_live.m3u8","g":"Berita","f":"HLS"},{"n":"Itali News","u":"http://msh0203.stream.seeweb.it/live/stream1.sdp/playlist.m3u8","g":"Berita","f":"HLS"},{"n":"CNN INDONESIA","u":"http://live.cnnindonesia.com/livecnn/smil:cnntv.smil/chunklist_b384000_sleng.m3u8","g":"Berita","f":"HLS"},{"n":"DW CHANNEL","u":"http://dwstream4-lh.akamaihd.net/i/dwstream4_live@131329/index_1_av-b.m3u8?sd=10&rebase;=on","g":"Berita","f":"HLS"},{"n":"PALESTINE TODAY","u":"http://live.paltoday.tv:1935/paltv/live/gmswf.m3u8","g":"Internasional","f":"HLS"},{"n":"Al Aqsa","u":"http://live.aqsatv.ps:1935/aqsatv/live/tv/playlist.m3u8","g":"Religi","f":"HLS"},{"n":"SKY NEWS","u":"http://skydvn-nowtv-atv-prod.skydvn.com/atv/skynews/1404/live/04.m3u8","g":"Berita","f":"HLS"},{"n":"BTV NEWS","u":"http://203.176.130.123:8989/live/bayontv1_480k.stream/playlist.m3u8","g":"Berita","f":"HLS"},{"n":"ANIMAL PLANET","u":"http://80.80.160.168/live/1/live.m3u8","g":"Dokumenter","f":"HLS"},{"n":"CGTN DOCUMENTARY","u":"https://livedoc.cgtn.com/1000d/prog_index.m3u8","g":"Dokumenter","f":"HLS"},{"n":"DA VINCI LEARNING","u":"http://210.210.155.35/session/f44000e2-7ed4-11e8-8197-b82a72d63267/uq2663/h/h01/02.m3u8","g":"Anak & Anime","f":"HLS"},{"n":"DISCOVERY","u":"http://80.80.160.168/live/8/2500000/live.m3u8","g":"Dokumenter","f":"HLS"},{"n":"DISCOVERY SCIENCE","u":"http://80.80.160.168/live/9/live.m3u8","g":"Dokumenter","f":"HLS"},{"n":"INVESTIGATION DISCOVERY","u":"http://80.80.160.168/live/5/live.m3u8","g":"Dokumenter","f":"HLS"},{"n":"Fox Premium Movies","u":"http://161.0.157.6/PLTV/88888888/224/3221226321/index.m3u8?fluxustv.m3u8","g":"Film & Drama","f":"HLS"},{"n":"Anime CN","u":"http://aldirect.hls.huya.com/huyalive/94525224-2553630828-10967760892317401088-3049003140-10057-A-0-1_1200.m3u8","g":"Anak & Anime","f":"HLS"},{"n":"Gospel Cartoon","u":"http://stmv1.srvstm.com/gospelcartoon/gospelcartoon/playlist.m3u8?wowzasessionid=495096105","g":"Anak & Anime","f":"HLS"},{"n":"AXN","u":"http://nn.geo.joj.sk/hls/wau-360.m3u8","g":"Film & Drama","f":"HLS"},{"n":"(ID) TVRI NASIONAL","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRINasional)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI OLAHRAGA","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRI4)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI ACEH","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIAceh)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI SUMATERA UTARA","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRISumutmedan)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI SUMATERA BARAT","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRISumbarpadang)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI SUMATERA SELATAN","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRISumsel)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI RIAU","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIRiau)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI JAMBI","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIJambi)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI BANGKA BELITUNG","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIBabel)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI BENGKULU","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIBengkulu)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI LAMPUNG","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRILampung)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI DKI JAKARTA","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIDki)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI JAWA BARAT","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIJabarbandung)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI JAWA TENGAH","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIJatengsemarang)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI JAWA TIMUR","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIJatimsurabaya)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) YOGYAKARTA","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIYogyakarta)/index.m3u8","g":"Internasional","f":"HLS"},{"n":"(ID) TVRI BALI","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIBali)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI NUSA TENGGARA BARAT","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRINtbmataram)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI NUSA TENGGARA TIMUR","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRINttkupang)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI KALIMANTAN BARAT","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIKalbar)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI KALIMANTAN TENGAH","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIKalteng)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI KALIMANTAN TIMUR","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIKaltimsamarinda)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI KALIMANTAN SELATAN","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIKalselbanjarmsn)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI SULAWESI SELATAN","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRISulselmakasar)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI SULAWESI BARAT","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRISulbarmajene)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI SULAWESI TENGGARA","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRISultra)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI SULAWESI TENGAH","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRISultengpalu)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI SULAWESI UTARA","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRISulutmanado)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI GORONTALO","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIGorontalo)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI MALUKU","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIMalukuambon)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"(ID) TVRI PAPUA","u":"http://ott.tvri.co.id/Content/HLS/Live/Channel(TVRIPapua)/index.m3u8","g":"TV Lokal","f":"HLS"},{"n":"TVRI - LOCAL","u":"http://202.80.222.130/000001/2/ch14041511560872104862/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"ANTV - LOCAL","u":"http://202.80.222.130/000001/2/ch14061215034900095272/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"TRANS7 - LOCAL","u":"http://202.80.222.130/000001/2/ch14041511545447343123/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"METRO TV - LOCAL","u":"http://202.80.222.130/000001/2/ch14041511515576869807/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"INDOSIAR - LOCAL","u":"http://202.80.222.130/000001/2/ch15051810235326945512/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"TV ONE - LOCAL","u":"http://202.80.222.130/000001/2/ch14061215030555428637/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"SCTV - LOCAL","u":"http://202.80.222.130/000001/2/ch15010918464887721048/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"TRANS TV - LOCAL","u":"http://202.80.222.130/000001/2/ch14041511552652254306/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"GLOBAL TV - LOCAL","u":"http://202.80.222.130/000001/2/ch14041511505498448705/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"NET TV - LOCAL","u":"http://202.80.222.130/000001/2/ch00000090990000001723/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"RAJAWALI TV - LOCAL","u":"http://202.80.222.130/000001/2/ch00000090990000001716/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"BERITA SATU - LOCAL","u":"http://202.80.222.130/000001/2/ch00000090990000001683/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"JAKTV - LOCAL","u":"http://202.80.222.130/000001/2/ch00000090990000001695/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"DAAI TV - LOCAL","u":"http://202.80.222.130/000001/2/ch00000090990000001706/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"AUTO GADGET","u":"http://202.80.222.130/000001/2/ch15060913243195524436/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"FOOD TRAVEL - LIFESTYLE","u":"http://202.80.222.130/000001/2/ch14041514171573823676/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"MNC CHANNEL - ENTERTAINMENT","u":"http://202.80.222.130/000001/2/ch18040213194357388223/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"KOMPAS TV","u":"http://202.80.222.130/000001/2/ch00000090990000001730/index.m3u8?virtualDomain=000001.live_hls.zte.com","g":"TV Lokal","f":"HLS"},{"n":"tc television","u":"https://5c21f7ec1999d.streamlock.net/8054/8054/chunklist_w364231614.m3u8","g":"Internasional","f":"HLS"},{"n":"TELEAMAZONAS","u":"http://173.212.247.99/hls/tvec4.m3u8","g":"Internasional","f":"HLS"},{"n":"NAT GEO WILD","u":"http://livecdnh1.tvanywhere.ae/hls/nat_geo_wild/05.m3u8","g":"Dokumenter","f":"HLS"},{"n":"HBO 2","u":"http://161.0.157.5/PLTV/88888888/224/3221227026/index.m3u8","g":"Film & Drama","f":"HLS"},{"n":"IPE","u":"http://cdnh4.iblups.com/hls/OVJNKV4pSr.m3u8","g":"Internasional","f":"HLS"},{"n":"COSMOS","u":"http://wowzaserver.net:1935/tvcosmos15/tvcosmos15/chunklist_w911600877.m3u8","g":"Internasional","f":"HLS"},{"n":"TV PERU","u":"http://cdnh15.iblups.com/hls/R9WtilpKKB.m3u8","g":"Internasional","f":"HLS"},{"n":"PANAMERICANA","u":"https://cdnhd.iblups.com/hls/ptv2.m3u8","g":"Internasional","f":"HLS"},{"n":"ANTARES TV","u":"http://173.192.105.252:1935/iptvantares/liveantarestv/playlist.m3u8","g":"Internasional","f":"HLS"},{"n":"CTC TV","u":"http://livestreamingperu.com:1935/ctctv/ctctv/chunklist.m3u8","g":"Internasional","f":"HLS"},{"n":"CULTURA 24","u":"http://vs8.live.opencaster.com/cultura24/smil:cultura24/chunklist_w1710773429_b564000_sles.m3u8","g":"Internasional","f":"HLS"},{"n":"BHTV PERU","u":"http://cdn2.ujjina.com:1935/iptvbhtv/livebhtvtv/media_w554966584.m3u8","g":"Internasional","f":"HLS"},{"n":"CENTRAL TV PERU","u":"http://cdn2.ujjina.com:1935/iptvcentraltv/livecentraltvtv/playlist.m3u8","g":"Internasional","f":"HLS"},{"n":"ANIMAL PLANET","u":"http://161.0.157.5/PLTV/88888888/224/3221226253/index.m3u8?fluxustv.m3u8","g":"Dokumenter","f":"HLS"},{"n":"LOCOMOTION","u":"http://locomotiontv.com/envivo/loco_channel/stream.m3u8","g":"Internasional","f":"HLS"},{"n":"CINEMAX","u":"http://23.237.122.82:8080/Cinemax/index.m3u8?username=test04&password=1122&token=8a1a7c905127fbc53ed103cbe6c1df8e&ch_id=164","g":"Film & Drama","f":"HLS"},{"n":"ADN 40","u":"https://aztkhlslive3-i.akamaihd.net/hls/live/777407/adn40mx/master02.m3u8","g":"Berita","f":"HLS"},{"n":"Teleformula","u":"http://wms30.tecnoxia.com/radiof/abr_radioftele/playlist.m3u8","g":"Internasional","f":"HLS"},{"n":"FOROTV","u":"https://d2416wdkjdz9sf.cloudfront.net/forotv/forotvm_1280x720_2500k.m3u8","g":"Berita","f":"HLS"},{"n":"Milenio","u":"http://bcoveliveios-i.akamaihd.net/hls/live/201661/57828478001/milenio_center_512k@51752.m3u8","g":"Berita","f":"HLS"},{"n":"Miami TV","u":"http://usaserver.miamitvchannel.com/miamitv/smil:miamitv/playlist.m3u8","g":"Internasional","f":"HLS"}];
+
+  const DEFAULT_CONFIG = {
+    brandName: 'NONGTON KEH',
+    brandTagline: 'apps by @qidamzphotograph',
+    whatsappNumber: '6289610949350',
+    paymentInfo: 'DANA / OVO / GoPay: 0896-1094-9350 (a.n. Qidam)\nTransfer Bank: Hubungi WA Admin untuk nomor rekening aktif',
+    promoTitle: 'Butuh Bantuan atau Perpanjang Paket?',
+    promoDescription: 'Scan QR Code di bawah untuk langsung terhubung ke WhatsApp Admin. Melayani aktivasi cepat, perpanjangan paket, dan request channel TV.',
+    allowTrialPreview: true,
+    master1Url: 'https://masterplayer.pro/playlist/Rizon875/Rizon875/m3u_plus',
+    master2Url: 'https://masterplayer.pro/playlist/Edisumardi96/Edisumardi96/m3u_plus',
+    packages: [
+      { id: 'weekly', code: 'M', name: 'Paket 7 Hari', days: 7, price: 'Rp 10.000', desc: 'Uji coba penuh semua server & channel HD.' },
+      { id: 'monthly', code: 'B', name: 'Paket 1 Bulan', days: 30, price: 'Rp 25.000', desc: 'Akses 30 hari Server Master & M3U Lokal.' },
+      { id: 'quarterly', code: 'T', name: 'Paket 3 Bulan', days: 90, price: 'Rp 65.000', desc: 'Lebih hemat untuk Smart TV & HP.' },
+      { id: 'yearly', code: 'Y', name: 'Paket 1 Tahun', days: 365, price: 'Rp 220.000', desc: 'Setahun penuh + prioritas support WA.' },
+    ]
+  };
+
+  function simpleHash(str) {
+    let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return ((h2 >>> 0).toString(16).padStart(8,'0') + (h1 >>> 0).toString(16).padStart(8,'0')).toUpperCase();
+  }
+
+  function loadJson(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+  }
+  function saveJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+  }
+
+  const config = Object.assign({}, DEFAULT_CONFIG, loadJson('nk_apk_config', {}));
+  let deviceId = null;
+  try { deviceId = localStorage.getItem('nk_apk_device_id'); } catch {}
+  if (!deviceId || !/^NK-[A-F0-9]{4}-[A-F0-9]{4}$/.test(deviceId)) {
+    const r = Array.from({length: 8}, () => Math.floor(Math.random()*16).toString(16)).join('').toUpperCase();
+    deviceId = 'NK-' + r.slice(0,4) + '-' + r.slice(4,8);
+    try { localStorage.setItem('nk_apk_device_id', deviceId); } catch {}
+  }
+
+  let selectedPlanId = config.packages[1].id;
+  let license = loadJson('nk_apk_license', null);
+  const favorites = new Set(loadJson('nk_apk_favs', []));
+  const localChannels = LOCAL_M3U_CHANNELS.map((c, i) => ({
+    id: 'local-' + i, name: c.n, url: c.u, group: c.g, format: c.f, sourceId: 'local', sourceLabel: 'IPTV Lokal Campur'
+  }));
+  let master1Channels = [], master2Channels = [];
+  const sourceStatus = {
+    local: { label: 'IPTV Lokal Campur', status: 'online', count: localChannels.length },
+    master1: { label: 'Server Master 1', status: 'idle', count: 0 },
+    master2: { label: 'Server Master 2', status: 'idle', count: 0 },
+  };
+  let sourceFilter = 'all', activeCategory = 'Semua', searchQuery = '';
+  let activeChannelId = null, hlsInst = null, tsInst = null, engineMode = 'auto';
+
+  const $ = id => document.getElementById(id);
+  function fmtDate(iso) {
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? '-' : d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+  function fmtYYMMDD(d) {
+    return String(d.getUTCFullYear()).slice(-2) + String(d.getUTCMonth()+1).padStart(2,'0') + String(d.getUTCDate()).padStart(2,'0');
+  }
+  function parseYYMMDD(s) {
+    if (!/^\d{6}$/.test(s)) return null;
+    const d = new Date(Date.UTC(2000+Number(s.slice(0,2)), Number(s.slice(2,4))-1, Number(s.slice(4,6)), 23,59,59));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function waLink(plan) {
+    const phone = config.whatsappNumber.replace(/\D/g, '').replace(/^0/, '62');
+    const txt = 'Halo Admin ' + config.brandName + ', konfirmasi aktivasi:\n• Paket: ' + plan.name + ' (' + plan.price + ')\n• ID Perangkat: ' + deviceId + '\nBerikut saya lampirkan bukti pembayaran.';
+    return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(txt);
+  }
+  function renderQr(containerId, text) {
+    const el = $(containerId);
+    if (!el) return;
+    el.innerHTML = '';
+    if (window.QRCode) {
+      new QRCode(el, { text, width: 200, height: 200, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+    } else {
+      el.textContent = 'QR siap saat online';
+    }
+  }
+  function getCodeSig(dev, s, e, p) {
+    const salt = (typeof localStorage !== 'undefined' && localStorage.getItem('nk_apk_admin_salt')) || 'NK-OFFLINE-KEY';
+    return simpleHash(dev.toUpperCase() + '|' + s + '|' + e + '|' + p.toUpperCase() + '|' + salt).slice(0,8);
+  }
+  function getInitials(n) {
+    const w = n.replace(/[^a-zA-Z0-9\s]/g,' ').trim().split(/\s+/).filter(Boolean);
+    return !w.length ? 'TV' : (w.length === 1 ? w[0].slice(0,2) : w[0][0]+w[1][0]).toUpperCase();
+  }
+
+  function parseExternalM3U(text, sourceId, sourceLabel) {
+    const lines = text.split(/\r?\n/), out = [], seen = new Set();
+    let info = null;
+    for (const raw of lines) {
+      const l = raw.trim();
+      if (!l) continue;
+      if (l.startsWith('#EXTINF')) { info = l; continue; }
+      if (l.startsWith('#')) continue;
+      if (!/^https?:\/\//i.test(l) || seen.has(l.toLowerCase())) { info = null; continue; }
+      seen.add(l.toLowerCase());
+      let name = 'Channel', group = 'Master';
+      if (info) {
+        const gm = info.match(/group-title="([^"]+)"/i);
+        if (gm) group = gm[1].trim();
+        const ci = info.indexOf(',');
+        if (ci !== -1) name = info.slice(ci+1).replace(/https?:\/\/\S+/g,'').trim() || name;
+      }
+      const fmt = l.toLowerCase().includes('.ts') ? 'TS' : 'HLS';
+      out.push({ id: sourceId + '-' + out.length, name, url: l, group, format: fmt, sourceId, sourceLabel });
+      info = null;
+    }
+    return out;
+  }
+
+  async function fetchMaster(id, url) {
+    sourceStatus[id].status = 'loading'; renderSourceStatus();
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      if (!text.includes('#EXTM3U') && !text.includes('#EXTINF')) throw new Error('Format bukan M3U');
+      const list = parseExternalM3U(text, id, sourceStatus[id].label);
+      if (id === 'master1') master1Channels = list; else master2Channels = list;
+      sourceStatus[id].status = 'online'; sourceStatus[id].count = list.length;
+    } catch {
+      sourceStatus[id].status = 'error'; sourceStatus[id].count = 0;
+    }
+    renderSourceStatus(); renderChannels();
+  }
+
+  function allChannels() { return master1Channels.concat(master2Channels, localChannels); }
+  function filteredChannels() {
+    const q = searchQuery.trim().toLowerCase();
+    return allChannels().filter(c => {
+      if (sourceFilter === 'favorites' && !favorites.has(c.id)) return false;
+      if (sourceFilter !== 'all' && sourceFilter !== 'favorites' && c.sourceId !== sourceFilter) return false;
+      if (activeCategory !== 'Semua' && c.group !== activeCategory) return false;
+      if (q && !(c.name.toLowerCase().includes(q) || c.group.toLowerCase().includes(q))) return false;
+      return true;
+    });
+  }
+
+  function renderPaywall() {
+    $('paywallBrand').textContent = config.brandName;
+    $('paywallTagline').textContent = config.brandTagline;
+    $('paywallPaymentInfo').textContent = config.paymentInfo;
+    $('paywallDeviceId').textContent = deviceId;
+    $('btnStartTrial').classList.toggle('hidden', !config.allowTrialPreview);
+    const wrap = $('paywallPackages'); wrap.innerHTML = '';
+    config.packages.forEach(p => {
+      const active = p.id === selectedPlanId;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tv-focus text-left p-4 rounded-2xl border cursor-pointer ' + (active ? 'bg-card border-emerald-500' : 'bg-[#0b1220] border-slate-800 hover:border-slate-700');
+      const top = document.createElement('div'); top.className = 'flex justify-between gap-2';
+      const nm = document.createElement('span'); nm.className = 'text-sm font-bold text-white'; nm.textContent = p.name;
+      const pr = document.createElement('span'); pr.className = 'text-sm font-bold font-mono text-emerald-400'; pr.textContent = p.price;
+      top.append(nm, pr);
+      const ds = document.createElement('p'); ds.className = 'text-xs text-slate-400 mt-1.5'; ds.textContent = p.desc;
+      btn.append(top, ds);
+      btn.onclick = () => { selectedPlanId = p.id; renderPaywall(); };
+      wrap.append(btn);
+    });
+    const plan = config.packages.find(p => p.id === selectedPlanId) || config.packages[0];
+    const url = waLink(plan);
+    $('btnPaywallWa').href = url;
+    $('paywallWaDisplay').textContent = 'WhatsApp Admin · +' + config.whatsappNumber.replace(/\D/g,'');
+    renderQr('paywallQr', url);
+  }
+
+  function renderSourceStatus() {
+    const ul = $('sourceStatusList'); ul.innerHTML = '';
+    ['local','master1','master2'].forEach(id => {
+      const s = sourceStatus[id];
+      const li = document.createElement('li'); li.className = 'flex justify-between gap-2';
+      const n = document.createElement('span'); n.className = 'text-slate-200 truncate'; n.textContent = s.label;
+      const st = document.createElement('span');
+      st.className = 'font-mono shrink-0 ' + (s.status==='online'?'text-emerald-400':s.status==='loading'?'text-amber-300':'text-slate-500');
+      st.textContent = s.status==='loading' ? 'Memuat...' : s.status==='online' ? s.count + ' ch' : 'Offline';
+      li.append(n, st); ul.append(li);
+    });
+  }
+
+  function renderChannels() {
+    const all = allChannels(), list = filteredChannels();
+    $('channelCountBadge').textContent = String(all.length);
+
+    const tabsEl = $('sourceTabs'); tabsEl.innerHTML = '';
+    [['all','Semua',all.length],['local','Lokal',localChannels.length],['master1','M1',master1Channels.length],['master2','M2',master2Channels.length],['favorites','Favorit',favorites.size]].forEach(([id,lbl,cnt]) => {
+      const b = document.createElement('button'); b.type = 'button';
+      const act = sourceFilter === id;
+      b.className = 'tv-focus px-2.5 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer ' + (act ? 'bg-emerald-500 text-slate-950' : 'bg-obsidian text-slate-300 hover:bg-slate-800');
+      b.textContent = lbl + (cnt ? ' ' + cnt : '');
+      b.onclick = () => { sourceFilter = id; renderChannels(); };
+      tabsEl.append(b);
+    });
+
+    const cats = ['Semua'].concat(Array.from(new Set(all.map(c => c.group))));
+    const catEl = $('catTabs'); catEl.innerHTML = '';
+    cats.forEach(cat => {
+      const b = document.createElement('button'); b.type = 'button';
+      const act = activeCategory === cat;
+      b.className = 'tv-focus px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ' + (act ? 'bg-slate-800 text-amber-300 border border-slate-600' : 'text-slate-400 hover:text-slate-200');
+      b.textContent = cat;
+      b.onclick = () => { activeCategory = cat; renderChannels(); };
+      catEl.append(b);
+    });
+
+    const box = $('channelList'); box.innerHTML = '';
+    if (!list.length) {
+      const p = document.createElement('p'); p.className = 'p-6 text-center text-xs text-slate-400'; p.textContent = 'Tidak ada channel ditemukan.';
+      box.append(p); return;
+    }
+    list.forEach((ch, i) => {
+      const row = document.createElement('div');
+      const act = ch.id === activeChannelId;
+      row.className = 'flex items-center gap-1 pr-2 ' + (act ? 'bg-card' : 'hover:bg-slate-800/40');
+      const btn = document.createElement('button'); btn.type = 'button';
+      btn.className = 'tv-focus flex-1 min-w-0 flex items-center gap-3 px-3 py-2.5 text-left cursor-pointer';
+      const num = document.createElement('span'); num.className = 'w-7 text-[11px] font-mono shrink-0 ' + (act?'text-amber-300 font-bold':'text-slate-500'); num.textContent = String(i+1).padStart(3,'0');
+      const logo = document.createElement('div'); logo.className = 'w-9 h-9 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold flex items-center justify-center shrink-0'; logo.textContent = getInitials(ch.name);
+      const info = document.createElement('div'); info.className = 'min-w-0 flex-1';
+      const nm = document.createElement('p'); nm.className = 'text-sm font-semibold truncate ' + (act?'text-emerald-300':'text-slate-100'); nm.textContent = ch.name;
+      const meta = document.createElement('p'); meta.className = 'text-[11px] text-slate-400 truncate'; meta.textContent = ch.group + ' · ' + ch.format;
+      info.append(nm, meta); btn.append(num, logo, info);
+      btn.onclick = () => playChannel(ch);
+
+      const fav = document.createElement('button'); fav.type = 'button';
+      fav.className = 'tv-focus p-2 rounded-lg text-sm cursor-pointer ' + (favorites.has(ch.id)?'text-amber-400':'text-slate-500 hover:text-amber-300');
+      fav.textContent = favorites.has(ch.id) ? '★' : '☆';
+      fav.setAttribute('aria-label', 'Favorit ' + ch.name);
+      fav.onclick = () => { if (favorites.has(ch.id)) favorites.delete(ch.id); else favorites.add(ch.id); saveJson('nk_apk_favs', Array.from(favorites)); renderChannels(); };
+      row.append(btn, fav); box.append(row);
+    });
+  }
+
+  function destroyPlayer() {
+    if (hlsInst) { hlsInst.destroy(); hlsInst = null; }
+    if (tsInst) { try { tsInst.unload(); tsInst.detachMediaElement(); tsInst.destroy(); } catch {} tsInst = null; }
+  }
+  function showError(title, desc) {
+    $('loadingOverlay').classList.add('hidden');
+    $('topOverlay').classList.add('hidden');
+    $('bottomControls').classList.add('hidden');
+    $('errorTitle').textContent = title;
+    $('errorDesc').textContent = desc;
+    $('errorOverlay').classList.remove('hidden');
+  }
+  function playChannel(ch) {
+    if (!ch) return;
+    activeChannelId = ch.id;
+    renderChannels();
+    $('nowTitle').textContent = ch.name;
+    $('nowGroup').textContent = ch.group;
+    $('nowLogo').textContent = getInitials(ch.name);
+    $('errorOverlay').classList.add('hidden');
+    $('topOverlay').classList.remove('hidden');
+    $('bottomControls').classList.remove('hidden');
+    $('loadingOverlay').classList.remove('hidden');
+    $('loadingText').textContent = 'Menghubungkan ke ' + ch.name + '...';
+
+    destroyPlayer();
+    const video = $('videoEl');
+    if (ch.format === 'UDP') { showError('Protokol Tidak Didukung', 'Link UDP/RTMP memerlukan pemutar IPTV eksternal.'); return; }
+    const engine = engineMode === 'auto' ? (ch.format === 'TS' ? 'mpegts' : 'hls') : engineMode;
+    $('nowEngine').textContent = engine === 'mpegts' ? 'TS' : 'HLS';
+    $('btnEngine').textContent = engineMode === 'auto' ? 'Auto' : engine.toUpperCase();
+
+    if (engine === 'mpegts' && window.mpegts && mpegts.getFeatureList().mseLivePlayback) {
+      tsInst = mpegts.createPlayer({ type: 'mpegts', isLive: true, url: ch.url }, { enableWorker: false });
+      tsInst.attachMediaElement(video);
+      tsInst.load();
+      tsInst.on(mpegts.Events.ERROR, () => showError('Siaran Tidak Dapat Diputar', 'Server siaran menolak koneksi atau sedang offline. Coba ganti engine ke HLS.'));
+      video.play().catch(()=>{});
+    } else if (window.Hls && Hls.isSupported()) {
+      hlsInst = new Hls({ enableWorker: true, lowLatencyMode: true, manifestLoadingTimeOut: 12000 });
+      hlsInst.loadSource(ch.url);
+      hlsInst.attachMedia(video);
+      hlsInst.on(Hls.Events.MANIFEST_PARSED, () => { $('loadingOverlay').classList.add('hidden'); video.play().catch(()=>{}); });
+      hlsInst.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) showError('Siaran Tidak Dapat Diputar', 'Stream offline, diblokir CORS, atau format tidak didukung. Coba ganti engine atau pilih channel lain.'); });
+    } else {
+      video.src = ch.url;
+      video.play().then(()=>$('loadingOverlay').classList.add('hidden')).catch(()=>showError('Siaran Tidak Dapat Diputar', 'Browser tidak dapat memutar stream ini.'));
+    }
+    video.onplaying = () => { $('loadingOverlay').classList.add('hidden'); $('btnPlayPause').textContent = 'Pause'; };
+    video.onpause = () => { $('btnPlayPause').textContent = 'Play'; };
+  }
+
+  function stepChannel(dir) {
+    const list = filteredChannels();
+    if (!list.length) return;
+    const idx = list.findIndex(c => c.id === activeChannelId);
+    const next = idx === -1 ? 0 : (idx + dir + list.length) % list.length;
+    playChannel(list[next]);
+  }
+
+  function openApp() {
+    $('activationScreen').classList.add('hidden');
+    $('appShell').classList.remove('hidden');
+    $('appShell').classList.add('flex');
+    $('headerBrand').textContent = config.brandName;
+    $('promoTitle').textContent = config.promoTitle;
+    $('promoDesc').textContent = config.promoDescription;
+    $('promoWaDisplay').textContent = '+' + config.whatsappNumber.replace(/\D/g,'');
+    $('statusPkg').textContent = license.packageName;
+    $('statusExp').textContent = fmtDate(license.expiresAt);
+    $('statusDev').textContent = deviceId;
+    $('headerExpiry').textContent = license.packageName + ' · s/d ' + fmtDate(license.expiresAt);
+    const plan = config.packages[1] || config.packages[0];
+    $('btnPromoWa').href = waLink(plan);
+    renderQr('promoQr', waLink(plan));
+    renderSourceStatus();
+    renderChannels();
+    if (!activeChannelId && localChannels.length) playChannel(localChannels[0]);
+    fetchMaster('master1', config.master1Url);
+    fetchMaster('master2', config.master2Url);
+  }
+
+  function showPaywall() {
+    destroyPlayer();
+    $('appShell').classList.add('hidden');
+    $('appShell').classList.remove('flex');
+    $('activationScreen').classList.remove('hidden');
+    renderPaywall();
+  }
+
+  $('btnCopyDeviceId').onclick = () => { navigator.clipboard?.writeText(deviceId); $('btnCopyDeviceId').textContent = 'Disalin'; setTimeout(()=>$('btnCopyDeviceId').textContent='Salin ID',1600); };
+  $('btnStartTrial').onclick = () => {
+    const now = new Date();
+    license = { active: true, packageName: 'Mode Preview', expiresAt: new Date(now.getTime()+86400000).toISOString() };
+    saveJson('nk_apk_license', license);
+    openApp();
+  };
+  $('activationForm').onsubmit = (e) => {
+    e.preventDefault();
+    const code = $('activationCodeInput').value.trim().toUpperCase().replace(/\s+/g,'');
+    const parts = code.split('-');
+    const msg = $('activationMsg');
+    if (parts.length !== 5 || parts[0] !== 'NK') {
+      msg.textContent = 'Format kode harus NK-YYMMDD-YYMMDD-PKT-HASH.';
+      msg.className = 'text-xs rounded-xl px-3 py-2 border bg-red-950/50 border-red-800 text-red-200';
+      return;
+    }
+    const end = parseYYMMDD(parts[2]);
+    if (!end || end.getTime() < Date.now() || getCodeSig(deviceId, parts[1], parts[2], parts[3]) !== parts[4]) {
+      msg.textContent = 'Kode aktivasi tidak valid atau sudah kedaluwarsa.';
+      msg.className = 'text-xs rounded-xl px-3 py-2 border bg-red-950/50 border-red-800 text-red-200';
+      return;
+    }
+    const pkg = config.packages.find(p => p.code === parts[3]);
+    license = { active: true, code, packageName: pkg ? pkg.name : 'Aktif', expiresAt: end.toISOString() };
+    saveJson('nk_apk_license', license);
+    openApp();
+  };
+
+  $('searchInput').oninput = e => { searchQuery = e.target.value; renderChannels(); };
+  $('btnToggleChannels').onclick = () => $('channelPanel').classList.toggle('hidden');
+  $('btnTogglePromo').onclick = () => { const p = $('promoPanel'); p.classList.toggle('hidden'); p.classList.toggle('flex'); };
+  $('btnClosePromo').onclick = () => { $('promoPanel').classList.add('hidden'); $('promoPanel').classList.remove('flex'); };
+  $('btnRefreshSources').onclick = () => { fetchMaster('master1', config.master1Url); fetchMaster('master2', config.master2Url); };
+  $('btnLogout').onclick = () => { license = null; try { localStorage.removeItem('nk_apk_license'); } catch {} showPaywall(); };
+  $('btnPrev').onclick = () => stepChannel(-1);
+  $('btnNext').onclick = () => stepChannel(1);
+  $('btnErrNext').onclick = () => stepChannel(1);
+  $('btnRetry').onclick = () => playChannel(allChannels().find(c => c.id === activeChannelId));
+  $('btnReload').onclick = () => playChannel(allChannels().find(c => c.id === activeChannelId));
+  $('btnSwitchEngine').onclick = () => { engineMode = engineMode === 'mpegts' ? 'hls' : 'mpegts'; playChannel(allChannels().find(c => c.id === activeChannelId)); };
+  $('btnEngine').onclick = () => { engineMode = engineMode === 'auto' ? 'hls' : engineMode === 'hls' ? 'mpegts' : 'auto'; playChannel(allChannels().find(c => c.id === activeChannelId)); };
+  $('btnPlayPause').onclick = () => { const v = $('videoEl'); if (v.paused) v.play().catch(()=>{}); else v.pause(); };
+  $('btnMute').onclick = () => { const v = $('videoEl'); v.muted = !v.muted; $('btnMute').textContent = v.muted ? 'Mute' : 'Suara'; };
+  $('volSlider').oninput = e => { const v = $('videoEl'); v.volume = Number(e.target.value); if (v.volume > 0) { v.muted = false; $('btnMute').textContent = 'Suara'; } };
+  $('btnFs').onclick = () => { const w = $('playerWrap'); if (document.fullscreenElement) document.exitFullscreen?.(); else w.requestFullscreen?.(); };
+
+  let taps = 0, tapTimer = null;
+  function handleTap() {
+    taps++; clearTimeout(tapTimer);
+    if (taps >= 7) { taps = 0; openAdmin(); return; }
+    tapTimer = setTimeout(() => taps = 0, 2200);
+  }
+  $('brandTapPaywall').onclick = handleTap;
+  $('brandTapHeader').onclick = handleTap;
+
+  function openAdmin() {
+    $('adminModal').classList.remove('hidden');
+    const savedHash = localStorage.getItem('nk_apk_admin_hash');
+    $('adminAuthTitle').textContent = savedHash ? 'Masuk Panel Admin' : 'Atur PIN Admin Pertama Kali';
+    $('adminAuthForm').classList.remove('hidden');
+    $('adminDashboard').classList.add('hidden');
+    $('adminAuthErr').classList.add('hidden');
+    $('genDeviceId').value = deviceId;
+    const sel = $('genPlan'); sel.innerHTML = '';
+    config.packages.forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name + ' ('+p.days+' hari)'; sel.append(o); });
+    $('cfgBrand').value = config.brandName;
+    $('cfgWa').value = config.whatsappNumber;
+    $('cfgPay').value = config.paymentInfo;
+    $('cfgMaster1').value = config.master1Url;
+    $('cfgMaster2').value = config.master2Url;
+    $('cfgTrial').checked = config.allowTrialPreview;
+  }
+  $('btnCloseAdmin').onclick = () => $('adminModal').classList.add('hidden');
+  $('adminAuthForm').onsubmit = e => {
+    e.preventDefault();
+    const pin = $('adminPinInput').value;
+    let salt = localStorage.getItem('nk_apk_admin_salt');
+    const savedHash = localStorage.getItem('nk_apk_admin_hash');
+    if (!savedHash) {
+      salt = simpleHash(String(Math.random()) + Date.now());
+      localStorage.setItem('nk_apk_admin_salt', salt);
+      localStorage.setItem('nk_apk_admin_hash', simpleHash(salt + ':' + pin));
+    } else if (simpleHash(salt + ':' + pin) !== savedHash) {
+      $('adminAuthErr').textContent = 'PIN Admin salah.';
+      $('adminAuthErr').classList.remove('hidden');
+      return;
+    }
+    $('adminPinInput').value = '';
+    $('adminAuthForm').classList.add('hidden');
+    $('adminDashboard').classList.remove('hidden');
+  };
+  $('btnGenCode').onclick = () => {
+    const dev = $('genDeviceId').value.trim().toUpperCase();
+    const plan = config.packages.find(p => p.id === $('genPlan').value) || config.packages[0];
+    const start = new Date(), end = new Date(start.getTime() + plan.days * 86400000);
+    const s = fmtYYMMDD(start), e = fmtYYMMDD(end);
+    const code = 'NK-' + s + '-' + e + '-' + plan.code + '-' + getCodeSig(dev, s, e, plan.code);
+    $('genResultCode').textContent = code;
+    $('genResultWrap').classList.remove('hidden');
+  };
+  $('btnCopyGenCode').onclick = () => { navigator.clipboard?.writeText($('genResultCode').textContent); $('btnCopyGenCode').textContent = 'Disalin'; };
+  $('adminConfigForm').onsubmit = e => {
+    e.preventDefault();
+    config.brandName = $('cfgBrand').value.trim() || DEFAULT_CONFIG.brandName;
+    config.whatsappNumber = $('cfgWa').value.replace(/\D/g,'') || DEFAULT_CONFIG.whatsappNumber;
+    config.paymentInfo = $('cfgPay').value.trim();
+    config.master1Url = $('cfgMaster1').value.trim() || DEFAULT_CONFIG.master1Url;
+    config.master2Url = $('cfgMaster2').value.trim() || DEFAULT_CONFIG.master2Url;
+    config.allowTrialPreview = $('cfgTrial').checked;
+    saveJson('nk_apk_config', config);
+    $('cfgSaveMsg').textContent = 'Pengaturan disimpan!';
+    $('cfgSaveMsg').classList.remove('hidden');
+    renderPaywall();
+  };
+
+  if (license && license.active && new Date(license.expiresAt).getTime() > Date.now()) {
+    openApp();
+  } else {
+    showPaywall();
+  }
+})();
+</script>
+</body>
+</html>

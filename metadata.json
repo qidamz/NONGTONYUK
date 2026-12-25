@@ -1,0 +1,6 @@
+{
+  "name": "NONGTON KEH - TV Streaming",
+  "description": "Aplikasi TV streaming IPTV modern dengan dukungan Server Master, playlist M3U Lokal Campur, pemutar HLS & MPEG-TS, QR WhatsApp Admin, dan navigasi remote Smart TV.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
